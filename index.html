@@ -301,7 +301,7 @@ textarea{resize:vertical;min-height:66px;line-height:1.6}
 <main class="wrap" id="view"></main>
 
 <nav class="tabs">
-  <button class="tab on" data-t="today"><span class="tab-i"></span><span class="tab-l">今日</span></button>
+  <button class="tab on" data-t="today" aria-current="page"><span class="tab-i"></span><span class="tab-l">今日</span></button>
   <button class="tab" data-t="verify"><span class="tab-i"></span><span class="tab-l">検証</span></button>
   <button class="tab" data-t="shelf"><span class="tab-i"></span><span class="tab-l">棚</span></button>
   <button class="tab" data-t="ref"><span class="tab-i"></span><span class="tab-l">参考</span></button>
@@ -1020,7 +1020,11 @@ function renderRef(){
 function render(){
   renderBand();
   ({today:renderToday, verify:renderVerify, shelf:renderShelf, ref:renderRef})[tab]();
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.t===tab));
+  document.querySelectorAll('.tab').forEach(t=>{
+    const isOn = t.dataset.t===tab;
+    t.classList.toggle('on', isOn);
+    if(isOn) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current');
+  });
   window.scrollTo(0,0);
 }
 
