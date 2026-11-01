@@ -915,7 +915,7 @@ function renderShelf(){
     <div class="item">
       <div class="item-b">
         <div class="item-n">${esc(p.name)}</div>
-        <div class="item-m">${esc(p.days.join('・'))}曜　${esc(p.status)}</div>
+        <div class="item-m">${esc([...p.days].sort((x,y)=>WD.indexOf(x)-WD.indexOf(y)).join('・'))}曜　${esc(p.status)}</div>
         <div class="item-m" style="margin-top:3px">指示：${esc(p.order||'—')}</div>
       </div>
       <button class="btn-ghost" data-editplan="${p.id}">編集</button>
