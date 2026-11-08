@@ -1146,6 +1146,7 @@ function routineSheet(id){
 
 function toast(msg){
   const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+  t.setAttribute('role','status'); t.setAttribute('aria-live','polite');
   document.body.appendChild(t); setTimeout(()=>t.remove(),1700);
 }
 
