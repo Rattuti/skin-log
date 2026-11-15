@@ -917,6 +917,7 @@ function renderShelf(){
         <div class="item-n">${esc(p.name)}</div>
         <div class="item-m">${esc([...p.days].sort((x,y)=>WD.indexOf(x)-WD.indexOf(y)).join('・'))}曜　${esc(p.status)}</div>
         <div class="item-m" style="margin-top:3px">指示：${esc(p.order||'—')}</div>
+        ${(p.clinic||p.next) ? `<div class="item-m" style="margin-top:3px">${p.clinic?esc(p.clinic):''}${p.clinic&&p.next?'　':''}${p.next?`次回受診　${esc(p.next.slice(5).replace('-','/'))}${p.next<todayStr()?'（期限超過）':''}`:''}</div>` : ''}
       </div>
       <button class="btn-ghost" data-editplan="${p.id}">編集</button>
     </div>`).join('') : `<div class="muted">医師から指示されている塗布の計画があれば登録してください。曜日は指示の内容に合わせてご自身で設定します。</div>`;
