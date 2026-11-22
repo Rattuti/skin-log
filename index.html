@@ -507,6 +507,7 @@ const NotionStore = {
     }catch(e){
       console.error('Notion同期に失敗。ローカルのみ保存します', e);
       await LocalStore.write(d);
+      toast('クラウド保存に失敗しました。ローカルにのみ保存しています');
       return false;
     }
   }
@@ -825,7 +826,8 @@ function renderVerify(){
 
   const trialHtml = trials.map(it=>{
     const c = trialCompare(it);
-    if(!c) return '';
+    if(!c) return `<div class="card"><div class="item-n">${esc(it.name)}</div>
+      <div class="muted" style="margin-top:6px">投入日が未設定のため、効果の比較を表示できません。棚でアイテムを編集して投入日を設定してください。</div></div>`;
     if(c.after==null) return `<div class="card"><div class="item-n">${esc(it.name)}</div>
       <div class="muted" style="margin-top:6px">投入から <b class="num">${c.days}</b> 日。効果の判定は投入14日目以降のデータで行うため、まだ比較していません。</div></div>`;
     const d = c.after - (c.before ?? c.after);
@@ -1189,9 +1191,12 @@ document.addEventListener('click', async e=>{
   if(pro){
     const l = log(todayStr());
     const on = l.applyType==='プロアクティブ';
+    const hadOther = !on && l.applyType==='リアクティブ';
     l.applyType = on ? null : 'プロアクティブ';
     l.drug = !on;
-    await save(); render(); return;
+    await save(); render();
+    if(hadOther) toast('臨時の記録をプロアクティブの記録に置き換えました');
+    return;
   }
 
   const sym = e.target.closest('[data-sym]');
@@ -1204,9 +1209,12 @@ document.addEventListener('click', async e=>{
 
   if(e.target.closest('[data-adhoc]')){
     const l = log(todayStr());
+    const hadOther = l.applyType==='プロアクティブ';
     if(l.applyType==='リアクティブ'){ l.applyType=null; l.drug=false; }
     else { l.applyType='リアクティブ'; l.drug=true; }
-    await save(); render(); return;
+    await save(); render();
+    if(hadOther) toast('プロアクティブの記録を臨時の記録に置き換えました');
+    return;
   }
   if(e.target.closest('[data-savecomment]')){
     const l = log(todayStr());
@@ -1278,6 +1286,7 @@ document.addEventListener('click', async e=>{
 
 /* ---- デモデータ ---- */
 async function seedDemo(){
+  if(!confirm('デモデータを入れると、今登録されているアイテム・計画・ログがすべて上書きされます。よろしいですか？')) return;
   const mk = (name,cat,ing,status,start)=>({id:uid(),name,cat,ing,status,start,end:null,opened:start,drug:cat==='外用薬（処方）'});
   const T = todayStr();
   const a = mk('セラミド化粧水','化粧水',['セラミド'],'定番',addDays(T,-120));
