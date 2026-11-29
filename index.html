@@ -1134,7 +1134,7 @@ function routineSheet(id){
   const bg = sheet(`
     <h3>${esc(r.name)}のルーティン</h3>
     <div class="muted" style="margin-bottom:12px">ここで選んだアイテムが、ボタンを押した日の使用記録に自動で入ります。</div>
-    <div class="chips">${D.items.filter(i=>i.status==='お試し中'||i.status==='定番').map(i=>
+    <div class="chips">${D.items.filter(i=>i.status==='お試し中'||i.status==='定番'||r.items.includes(i.id)).map(i=>
       `<button class="chip ${r.items.includes(i.id)?'on':''}" data-rti="${i.id}" aria-pressed="${r.items.includes(i.id)}">${esc(i.name)}</button>`).join('')
       || '<span class="muted">使用中のアイテムがありません。先に棚で追加してください。</span>'}</div>
     <div class="sheet-act"><button class="btn btn-primary" id="rt_ok">保存</button></div>
