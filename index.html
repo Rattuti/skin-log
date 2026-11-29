@@ -579,8 +579,11 @@ let tab = 'today';
 // 直前DOM参照では拾えなくなるため）
 let todayDraftComment = '';
 let todayDetailsOpen = false;
-const todayStr = () => new Date().toISOString().slice(0,10);
-const dstr = d => d.toISOString().slice(0,10);
+// toISOString()はUTC基準のため、JST等UTCより進んだタイムゾーンでは深夜0時台〜朝にかけて
+// 前日の日付になってしまう(他アプリの週次点検で見つかった不具合と同じパターン)。
+// ローカルの年月日をそのまま組み立てることで回避する。
+const dstr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const todayStr = () => dstr(new Date());
 const addDays = (s,n) => { const d=new Date(s+'T00:00:00'); d.setDate(d.getDate()+n); return dstr(d); };
 const uid = () => Math.random().toString(36).slice(2,9);
 
