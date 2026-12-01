@@ -316,11 +316,22 @@ textarea{resize:vertical;min-height:66px;line-height:1.6}
 /* ============================================================
    Notion同期設定
    4つのデータソースIDはNotion MCP経由で作成済み（2026-08-11）。
-   APP_KEYはこのファイル作成時に生成した値。Worker側にも
-   同じ値を `wrangler secret put APP_KEY` で登録すること。
+   APP_KEYはコードに書かず、端末ごとに入力して保存する(公開リポジトリのため)。
+   Worker側には `wrangler secret put APP_KEY` で同じ値を登録すること。
    ============================================================ */
 const BRIDGE_BASE = "https://notion-bridge.rattuti.workers.dev";
-const APP_KEY = "A3IwBln5mcfVYqOQe-c_TncP6MzLtC7Q5lU7nnAhZ00";
+// 鍵はコードに書かない。最初に開いたとき一度だけこの端末に入力して保存する
+const APP_KEY_STORE = 'skinlog:appkey';
+function getAppKey(){
+  let k = '';
+  try{ k = localStorage.getItem(APP_KEY_STORE) || ''; }catch(e){}
+  if(!k){
+    k = (window.prompt('Notion連携の鍵を入力してください(この端末にだけ保存されます)') || '').trim();
+    if(k){ try{ localStorage.setItem(APP_KEY_STORE, k); }catch(e){} }
+  }
+  return k;
+}
+function clearAppKey(){ try{ localStorage.removeItem(APP_KEY_STORE); }catch(e){} }
 const DS = {
   items:    "115d044f-dfce-4f8f-b2a5-3bb47eba8539", // スキンアイテム
   routines: "cbce8e0d-b187-4423-9fff-0ea644beaae3", // スキンルーティン
@@ -369,11 +380,14 @@ function rtMemoSet(r, text){
 
 /* ---- notion-bridge 呼び出し ---- */
 async function bridgeFetch(path, body){
+  const key = getAppKey();
+  if(!key) throw new Error('鍵が未入力です');
   const res = await fetch(BRIDGE_BASE + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-App-Key": APP_KEY },
+    headers: { "Content-Type": "application/json", "X-App-Key": key },
     body: JSON.stringify(body),
   });
+  if(res.status === 401 || res.status === 403) clearAppKey();
   if(!res.ok) throw new Error(`bridge ${path} -> ${res.status}`);
   return res.json();
 }
