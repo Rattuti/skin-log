@@ -345,6 +345,28 @@ const LocalStore = {
   }
 };
 
+/* ---- ルーティンの手順メモ(この端末のみ。Notionには送らない) ---- */
+const RTMEMO_KEY = 'skinlog:rtmemo';
+const RTMEMO_DEFAULT = {
+  '朝': '水で顔と髪を濡らす\n髪はタオルで拭くだけ\n顔は化粧水 → ケアセラ → プロペト\n(日焼け止めは未導入。荒れて痛む部位はケアセラを外す)',
+  '夜': 'シャワー後、冷水で手足・頭・顔を流して火照りを下げる\nタオルで押さえ拭き(3〜5分以内に保湿)\n顔は化粧水 → ケアセラ → プロペト\n(荒れて痛む部位はプロペトのみ。プロトピックは医師の指示どおり)'
+};
+function rtMemoGet(r){
+  try{
+    const m = JSON.parse(localStorage.getItem(RTMEMO_KEY) || '{}');
+    if(m[r.name] != null) return m[r.name];
+  }catch(e){}
+  return RTMEMO_DEFAULT[r.name] || '';
+}
+function rtMemoSet(r, text){
+  try{
+    const m = JSON.parse(localStorage.getItem(RTMEMO_KEY) || '{}');
+    m[r.name] = text;
+    localStorage.setItem(RTMEMO_KEY, JSON.stringify(m));
+    return true;
+  }catch(e){ return false; }
+}
+
 /* ---- notion-bridge 呼び出し ---- */
 async function bridgeFetch(path, body){
   const res = await fetch(BRIDGE_BASE + path, {
@@ -751,6 +773,7 @@ function renderToday(){
 
     <div class="eyebrow">ルーティン</div>
     <div class="routines">${rt}</div>
+    ${D.routines.some(r=>rtMemoGet(r)) ? `<details class="rt-memo" style="margin-top:8px"><summary class="muted" style="cursor:pointer">手順を見る</summary>${D.routines.filter(r=>rtMemoGet(r)).map(r=>`<div style="margin-top:8px"><div class="item-n">${esc(r.name)}</div><div class="muted" style="white-space:pre-line">${esc(rtMemoGet(r))}</div></div>`).join('')}</details>` : ''}
     ${proHtml}
 
     <div class="eyebrow">今日の肌</div>
@@ -944,7 +967,8 @@ function renderShelf(){
     <div class="eyebrow">ルーティン</div>
     <div class="card">${D.routines.map(r=>`
       <div class="item"><div class="item-b"><div class="item-n">${esc(r.name)}</div>
-      <div class="item-m">${r.items.length?esc(r.items.map(id=>(D.items.find(i=>i.id===id)||{}).name).filter(Boolean).join('、')):'未設定'}</div></div>
+      <div class="item-m">${r.items.length?esc(r.items.map(id=>(D.items.find(i=>i.id===id)||{}).name).filter(Boolean).join('、')):'未設定'}</div>
+      ${rtMemoGet(r)?`<div class="item-m" style="white-space:pre-line">${esc(rtMemoGet(r))}</div>`:''}</div>
       <button class="btn-ghost" data-editrt="${r.id}">編集</button></div>`).join('')}</div>
     <div style="height:20px"></div>
   `;
@@ -1140,13 +1164,15 @@ function routineSheet(id){
     <div class="chips">${D.items.filter(i=>i.status==='お試し中'||i.status==='定番'||r.items.includes(i.id)).map(i=>
       `<button class="chip ${r.items.includes(i.id)?'on':''}" data-rti="${i.id}" aria-pressed="${r.items.includes(i.id)}">${esc(i.name)}</button>`).join('')
       || '<span class="muted">使用中のアイテムがありません。先に棚で追加してください。</span>'}</div>
+    <div class="muted" style="margin:12px 0 4px">手順メモ(順番ややり方。この端末にだけ保存されます)</div>
+    <textarea id="rt_memo" rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--line,#ccc);border-radius:8px">${esc(rtMemoGet(r))}</textarea>
     <div class="sheet-act"><button class="btn btn-primary" id="rt_ok">保存</button></div>
   `);
   let sel = [...r.items];
   bg.addEventListener('click', async e=>{
     const c = e.target.closest('[data-rti]');
     if(c){ const v=c.dataset.rti; sel.includes(v)?sel.splice(sel.indexOf(v),1):sel.push(v); c.setAttribute('aria-pressed', String(c.classList.toggle('on'))); }
-    if(e.target.id==='rt_ok'){ r.items = sel; await save(); bg.remove(); render(); }
+    if(e.target.id==='rt_ok'){ r.items = sel; rtMemoSet(r, bg.querySelector('#rt_memo').value); await save(); bg.remove(); render(); }
   });
 }
 
