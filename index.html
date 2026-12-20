@@ -1096,6 +1096,7 @@ function itemSheet(id){
     if(e.target.id==='f_del'){
       if(!confirm('このアイテムを削除しますか？')) return;
       D.items = D.items.filter(i=>i.id!==id); await save(); bg.remove(); render();
+      toast('削除しました');
       // ローカルから消すだけだと次回のNotion読み込みで復活するので、Notion側もアーカイブする
       await archiveInNotion(DS.items, id);
     }
@@ -1113,6 +1114,7 @@ function itemSheet(id){
       if(status!=='終了') rec.end = null;
       if(it.id) D.items = D.items.map(i=>i.id===it.id?rec:i); else D.items.push(rec);
       await save(); bg.remove(); render();
+      toast('保存しました');
     }
   });
 }
@@ -1142,6 +1144,7 @@ function planSheet(id){
     if(e.target.id==='p_del'){
       if(!confirm('この計画を削除しますか？')) return;
       D.plans = D.plans.filter(x=>x.id!==id); await save(); bg.remove(); render();
+      toast('削除しました');
       await archiveInNotion(DS.plans, id);
     }
     if(e.target.id==='p_ok'){
@@ -1155,6 +1158,7 @@ function planSheet(id){
         status: bg.querySelector('#p_status').value};
       if(p.id) D.plans = D.plans.map(x=>x.id===p.id?rec:x); else D.plans.push(rec);
       await save(); bg.remove(); render();
+      toast('保存しました');
     }
   });
 }
@@ -1165,7 +1169,7 @@ function routineSheet(id){
     <h3>${esc(r.name)}のルーティン</h3>
     <div class="muted" style="margin-bottom:12px">ここで選んだアイテムが、ボタンを押した日の使用記録に自動で入ります。</div>
     <div class="chips">${D.items.filter(i=>i.status==='お試し中'||i.status==='定番'||r.items.includes(i.id)).map(i=>
-      `<button class="chip ${r.items.includes(i.id)?'on':''}" data-rti="${i.id}" aria-pressed="${r.items.includes(i.id)}">${esc(i.name)}</button>`).join('')
+      `<button class="chip ${r.items.includes(i.id)?'on':''}" data-rti="${i.id}" aria-pressed="${r.items.includes(i.id)}">${esc(i.name)}${(i.status==='休止中'||i.status==='終了')?'　('+esc(i.status)+')':''}</button>`).join('')
       || '<span class="muted">使用中のアイテムがありません。先に棚で追加してください。</span>'}</div>
     <div class="muted" style="margin:12px 0 4px">手順メモ(順番ややり方。この端末にだけ保存されます)</div>
     <textarea id="rt_memo" rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--line,#ccc);border-radius:8px">${esc(rtMemoGet(r))}</textarea>
@@ -1175,7 +1179,7 @@ function routineSheet(id){
   bg.addEventListener('click', async e=>{
     const c = e.target.closest('[data-rti]');
     if(c){ const v=c.dataset.rti; sel.includes(v)?sel.splice(sel.indexOf(v),1):sel.push(v); c.setAttribute('aria-pressed', String(c.classList.toggle('on'))); }
-    if(e.target.id==='rt_ok'){ r.items = sel; rtMemoSet(r, bg.querySelector('#rt_memo').value); await save(); bg.remove(); render(); }
+    if(e.target.id==='rt_ok'){ r.items = sel; rtMemoSet(r, bg.querySelector('#rt_memo').value); await save(); bg.remove(); render(); toast('保存しました'); }
   });
 }
 
@@ -1294,6 +1298,7 @@ document.addEventListener('click', async e=>{
         entry.followup = bg.querySelector('#followupText').value.trim();
         entry.status = bg.querySelector('#followupStatus').value;
         await save(); bg.remove(); render();
+        toast('保存しました');
       }
     });
     return;
@@ -1306,6 +1311,7 @@ document.addEventListener('click', async e=>{
     if(!confirm('この記録を削除しますか？')) return;
     D.concerns = (D.concerns||[]).filter(c => c.id !== id);
     await save(); render();
+    toast('削除しました');
     await archiveInNotion(DS.concerns, entry.id);
     return;
   }
